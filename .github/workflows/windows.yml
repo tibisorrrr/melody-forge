@@ -1,0 +1,37 @@
+name: Windows VST3 build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel
+      - name: Run generator tests
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package VST3
+        shell: pwsh
+        run: |
+          $bundle = 'build/MelodyForge_artefacts/Release/VST3/Melody Forge.vst3'
+          if (!(Test-Path -LiteralPath $bundle)) { throw 'VST3 bundle not found' }
+          Compress-Archive -LiteralPath $bundle -DestinationPath 'Melody-Forge-Windows-x64.zip'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Melody-Forge-Windows-x64
+          path: Melody-Forge-Windows-x64.zip
+      - name: Publish tagged release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$env:GITHUB_REF_NAME" 'Melody-Forge-Windows-x64.zip' --title "Melody Forge $env:GITHUB_REF_NAME" --generate-notes
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
