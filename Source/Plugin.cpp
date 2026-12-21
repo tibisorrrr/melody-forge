@@ -137,8 +137,9 @@ public:
         randomize.onClick = [this] { seed.setValue(juce::Random::getSystemRandom().nextInt(10000)); regenerate(); };
         exportButton.onClick = [this] {
             chooser = std::make_unique<juce::FileChooser>("Save MIDI",juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("Melody Forge.mid"),"*.mid");
+            const auto safe = juce::Component::SafePointer<ForgeEditor>(this);
             chooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting,
-                [safe = juce::Component::SafePointer<ForgeEditor>(this)](const juce::FileChooser& fc) {
+                [safe](const juce::FileChooser& fc) {
                     if (safe && fc.getResult() != juce::File{}) {
                         if (!safe->proc.writeMidi(fc.getResult().withFileExtension("mid")))
                             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon,"Export failed","Could not write the MIDI file.");
